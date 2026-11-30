@@ -71,3 +71,23 @@ tpm2_checkquote -u akpub.pem -g sha256 -q "${CHALLENGE_HEX}" \
 - `quote.msg` はTPMの署名対象、`quote.sig` は署名表現、`quote.pcrs` は使用ツールの出力形式。ネットワークで運ぶ際に形式とサイズ上限をプロファイル化する。
 - `TPML_PCR_SELECTION` には選択集合が入り、要素ごとにバンクのアルゴリズムとPCRを指定するビット列がある。PCR 7の選択とPCR 7のダイジェストは別データ。
 - Quoteの `clockInfo` が示す情報とサーバー側の発行／失効時刻は時間源が異なる。チャレンジ照合を省略する根拠にはしない。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### 256 bit級TPM Quote設計
+
+|対象|候補|識別子|
+|---|---|---|
+|PCR Bank|SHA-512|TPM_ALG_SHA512 0x000D|
+|AK型|ECC|TPM_ALG_ECC 0x0023|
+|曲線|NIST P-521|TPM_ECC_NIST_P521 0x0005|
+|署名scheme|ECDSA|TPM_ALG_ECDSA 0x0018|
+|署名hash|SHA-512|0x000D|
+
+ライブラリの定義は製品の実装必須を意味しない。TPM2_GetCapabilityのTPM_CAP_ALGS、TPM_CAP_ECC_CURVES、TPM_CAP_PCRS、TPM2_TestParmsで確認し、実際のAK作成・Quoteを試す。PCR bank、AK nameAlg、署名schemeのhashは別設定。PCR Extendは旧PCRと指定bankのdigestを連結してhashする。Quoteには選択PCRのdigestが含まれ、各PCR値とログは別に転送する。QuoteのpcrDigest計算には署名schemeのhashを確認する。
+
+VerifierはAKの信頼性、署名、extraDataのnonce、PCR selection、PCR digest、Event Logの再計算、参考値を順に検査。SHA-512 bankだけあっても実際の測定処理が利用していなければ目的未達。AKの秘密鍵が出せないことと不正利用できないことは別。SPDM鍵をTPMに置く場合もAKと用途を分離する。
+
+根拠：[TCG TPM Library](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification) Part 2（Algorithm Registry/TPMT_PUBLIC/TPMS_ATTEST）、Part 3（GetCapability/TestParms/PCR_Extend/Quote）。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

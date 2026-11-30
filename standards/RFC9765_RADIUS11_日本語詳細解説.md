@@ -133,3 +133,23 @@ TLS接続時にApplication-Layer Protocol Negotiationを利用し、双方が同
 6. OSSの設定名とRFCの用語が一致しない場合、OSSの実装を確認して対応表を作る。
 
 > 注意：本書は原典に基づく**独自の詳細解説**であり、著作権上の原文の全文翻訳ではない。特にIEEEの本文限定情報は推測で補っていない。MUST等の厳密な適合性判定には該当条文とErrataを直接確認する。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### 256 bit級RADIUS通信の採用条件
+
+RADIUS/1.1はTLS/DTLS上でRADIUS固有のMD5・共有秘密依存を除く。Experimental RFCであり、実機対応は未検証。厳格ポリシーではALPN radius/1.1のみ、TLS/DTLS 1.3以上、P-521、AES-256-GCMを候補とする。ALPNが交渉されない場合に1.1として送受信しない。EAP内部のTLSとは別接続。
+
+|項目|確認|
+|---|---|
+|Code/Length|従来の意味を維持|
+|Token|4 octets、接続内の要求応答相関用。暗号認証値ではない|
+|Reserved|旧Identifier/Authenticator領域の再定義に従う|
+|Message-Authenticator|旧HMAC-MD5方式を1.1へ持ち込まない|
+|鍵素材属性|従来のMD5ベース属性隠蔽に依存せず1.1の属性規則に従う|
+
+CoA/Disconnectも安全な接続経路を選び、従来UDPへの自動降格を禁止する。プロキシが1.0へ変換する場合は厳格プロファイル不適合。TLS AEADの128 bitタグは残るので全認証256 bit達成とは言えない。試験：ALPNなし、1.0のみ、誤証明書、接続再確立、Token相関、鍵素材配送、CoA応答。
+
+根拠：[RFC 9765](https://www.rfc-editor.org/rfc/rfc9765.html) §3–5、Security Considerations。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

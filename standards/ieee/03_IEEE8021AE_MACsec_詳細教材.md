@@ -157,3 +157,22 @@ ethtool -k eth0
 ## 11. 原典に戻る場所
 
 [IEEE 802.1AE公式・GET入口](https://1.ieee802.org/security/802-1ae/) ／ [IEEE 802.1X](https://1.ieee802.org/security/802-1x/) ／ [Linux macsec manual](https://www.man7.org/linux/man-pages/man8/ip-macsec.8.html)。SecTAGの各ビット位置や例外の完全な適合判定はIEEE 802.1AE-2018原文とCorrigendumを参照すること。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### AES-256 MACsecの強度と限界
+
+|Cipher Suite|SAK長|PN|ICV（通常）|
+|---|---:|---:|---:|
+|GCM-AES-128|128|32|128|
+|GCM-AES-256|256|32|128|
+|GCM-AES-XPN-128|128|64|128|
+|GCM-AES-XPN-256|256|64|128|
+
+XPNは長時間・高速通信でのPN枯渇対策であり、認証タグを256 bitに拡張しない。GCMは同一鍵のnonce再使用を避ける必要があり、再起動時の鍵・PN再利用も禁止する。XPNではsalt/SSCIを含むnonce構成を採用仕様に照合する。機密性要求を満たすため暗号化を有効化し、平文許可・confidentiality offset・replay設定を確認する。
+
+受入試験：256 bit SAKと実選択Cipher Suiteを端点から取得、ICV不正/重複PNを拒否、PN上限前のrekey、再起動後のnonce一意性、非対応ピアの拒否。Switch終端型では区間ごとに保護され、Switch内部は信頼境界となる。256 bitのフレーム偽造耐性は未達。
+
+根拠：[IEEE 802.1AE](https://1.ieee802.org/security/802-1ae/)、[SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final)。版別Cipher Suite識別子と例外的ICV設定は原文照合対象。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

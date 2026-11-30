@@ -150,3 +150,15 @@ EAP MethodはEAP用鍵素材を生成する場合がある。これをMACsec等�
 6. OSSの設定名とRFCの用語が一致しない場合、OSSの実装を確認して対応表を作る。
 
 > 注意：本書は原典に基づく**独自の詳細解説**であり、著作権上の原文の全文翻訳ではない。特にIEEEの本文限定情報は推測で補っていない。MUST等の厳密な適合性判定には該当条文とErrataを直接確認する。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### EAP-TLSの256 bit級認証と鍵素材
+
+端末とEAPサーバでTLS 1.3、P-521署名・ECDHE、AES-256-GCMを選ぶプロファイル案。AuthenticatorはEAPを中継するため、NAS–RADIUS TLSの設定とは独立する。RFC 9190のkey derivationではTLS exporterからMSK 64 octetsとEMSK 64 octetsを得る。MSKが512 bit長でもTLSの実効強度を超えない。EMSKをNASへ配送する前提にしない。MKA用CAK/CKNの導出はIEEE 802.1Xの担当。
+
+試験：TLS版・group・署名・CAチェーンを確認、弱いピア拒否、EAP fragmentationによる大きな証明書の転送、再開と失効のポリシー、NASへの鍵素材転送経路の保護、MKA成立を別々に記録。EAP-SuccessだけでMACsecの成立を判定しない。
+
+根拠：[RFC 9190](https://www.rfc-editor.org/rfc/rfc9190.html)、[RFC 5247](https://www.rfc-editor.org/rfc/rfc5247.html)、[RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

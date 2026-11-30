@@ -139,3 +139,24 @@ sequenceDiagram
 ## 10. 原文に戻る場所
 
 [802.1X-2020の原典・GET入口](https://1.ieee802.org/security/802-1x/)／[RFC 3748](https://www.rfc-editor.org/rfc/rfc3748.html)／[RFC 3579](https://www.rfc-editor.org/rfc/rfc3579.html)／[RFC 3580](https://www.rfc-editor.org/rfc/rfc3580.html)／[RFC 9190](https://www.rfc-editor.org/rfc/rfc9190.html)
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### 256 bit級のMKA設計
+
+EAPの署名・鍵交換とMKAのメッセージ認証を分ける。EAP-TLSでP-521を使ってもMKAのCAK長が自動的に256 bitになるわけではない。EAP由来MSK、CAK導出、CKN、ICK/KEK、SAKの各長さを採用するMKAアルゴリズムと照合する。
+
+|鍵・値|役割|評価|
+|---|---|---|
+|MSK|EAPからの鍵素材|64 octets（EAP-TLS 1.3）。長さだけではエントロピーを保証しない|
+|CAK|Connectivity Associationの共有鍵|256 bit対応構成を選択|
+|CKN|CAKの識別|秘密鍵ではない|
+|ICK|MKPDUのICV生成・検証|AES-CMACのタグ上限128 bit|
+|KEK|SAK配送時の鍵保護|256 bit候補。wrapの完全性は別評価|
+|SAK|MACsecフレーム保護|Key Serverが生成し配送。256 bit Cipher Suiteを選択|
+
+MKPDUのICV不正、誤ったCKN、異なるCAK、128 bitのみ対応するピア、SAK更新時を試験する。EAP成功とMKA成立とSA導入は別状態。AES Key Wrapの既定整合性値は64 bit（RFC 3394 §2.2.3）。鍵長256 bitで偽造耐性256 bitとは言えない。IEEE本文の版別KDF・暗号スイート番号は未照合のため断定しない。
+
+根拠：[IEEE 802.1X](https://1.ieee802.org/security/802-1x/)、[RFC 9190](https://www.rfc-editor.org/rfc/rfc9190.html)、[RFC 3394](https://www.rfc-editor.org/rfc/rfc3394.html)、[SP 800-38B](https://csrc.nist.gov/pubs/sp/800/38/b/upd1/final)。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

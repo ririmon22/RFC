@@ -45,3 +45,13 @@ YANGのスキーマ検査は [pyang](https://github.com/mbj4668/pyang) 等、TPM
 - NETCONFで管理する場合、メッセージIDでRPC応答を対応付け、nonceではQuoteの鮮度を検証する。両者の一致は別々に確認する。
 - `certificate-name` は参照名。信頼済み公開鍵に対応付ける処理と、管理アクセス制御（NACM等）がRPCアクセスを許可する処理を別々に確認する。
 - ログ取得を分割する場合、取得済み範囲・次位置・Quoteの時点を記録する。端末再起動後は前回取得位置を引き継ぐ前に連続性を評価する。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### 256 bit級証拠の取得プロファイル
+
+YANG/RPCのPCR bank指定・nonce・AK参照名と、暗号強度を決めるTPM実装・証明書・管理トランスポートを区別する。SHA-512 bankを選択し、P-521 AKで署名したQuoteを評価する設計候補。RPC識別子はnonceの代わりではない。ログ取得とQuoteの時点の整合性、返されたPCR selectionの過不足、未対応bankの拒否を試験する。RFC 9684がP-521やSHA-512を一律必須にするという意味ではない。
+
+根拠：[RFC 9684](https://www.rfc-editor.org/rfc/rfc9684.html) §2、Security Considerations。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。

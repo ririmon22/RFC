@@ -42,3 +42,26 @@ SPDMメッセージはバージョン、RequestResponseCode、Param1、Param2の
 ## 4. 設計演習
 
 AのTPMとAに装着したNICを別コンポーネントとし、それぞれの期待値発行元を決める。NIC交換時の証明書更新と許可条件、Requesterが停止して欠測したときの処理、集約結果を再接続時に再利用しない方法を設計する。基本ラボではSPDMを無効にでき、SPDM必須を選んだ拡張ポリシーでのみコンポーネント欠落を失敗とする。
+
+## 追補：暗号強度256 bitの設計評価（2026-11-30）
+
+### 256 bit級SPDMアルゴリズム選択
+
+以下はSPDM 1.2系にも存在する古典アルゴリズム候補。教材の1.4版での必須条件・追加フィールドは別途照合する。
+
+|交渉フィールド|候補|意味|
+|---|---|---|
+|BaseAsymAlgo|TPM_ALG_ECDSA_ECC_NIST_P521 (0x00000100)|Responder署名|
+|BaseHashAlgo|SHA-512|署名・transcript等の基礎hash|
+|MeasurementHashAlgo|SHA-512|測定値のhash|
+|ReqBaseAsymAlg|P-521候補|Requester認証を行う場合|
+|DHE|secp521r1|共有秘密確立|
+|AEAD|AES-256-GCM|Secure Session保護|
+
+NEGOTIATE_ALGORITHMSの候補提示とALGORITHMSでの実選択を区別する。P-521のECDSA署名表現は固定長r/s各66 bytes（計132 bytes）、DER署名形式とは異なる。測定hashは64 bytes。GET_MEASUREMENTSの署名は規定のtranscript/contextを対象とし、Firmware hashそのものへの単純な署名ではない。TPM Quote署名とは別であり、外部SPDMでQuoteを搬送する形式は別途定義する。
+
+試験：各交渉フィールドを捕捉、弱い方式のみのResponderを拒否、証明書チェーン・署名・測定期待値を独立判定、nonceとデバイス/AKの結合確認。署名成功は測定範囲外の実行状態を保証しない。
+
+根拠：[DSP0274 v1.2.0](https://www.dmtf.org/sites/default/files/standards/documents/DSP0274_1.2.0.pdf) NEGOTIATE_ALGORITHMS/ALGORITHMS、[公開版一覧](https://www.dmtf.org/dsp/DSP0274)。
+
+> 本追補は古典計算機を対象とした設計候補。規格全文の適合性監査・製品試験は未実施。
